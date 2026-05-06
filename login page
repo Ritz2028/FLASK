@@ -1,0 +1,56 @@
+from flask import Flask, request, redirect, url_for, session, Response
+
+app = Flask(__name__)  # creating object 
+
+# The secret key is required to encrypt the session cookies. 
+# In a real app, keep this very secure and complex!
+app.secret_key = "supersecret"
+
+# 1. Homepage & Login Route
+@app.route("/", methods=["GET", "POST"])
+def login():
+    # Check if the user is submitting the login form
+    if request.method == "POST":
+        # Pull the data from the form inputs
+        username = request.form.get("username")
+        password = request.form.get("password")
+
+        # Basic credential check (Hardcoded for this example)
+        if username == "admin" and password == "123":
+            # Store the username in the session to "log them in"
+            session["user"] = username    //session will remember user info across pages
+            # Send the user to the welcome page
+            return redirect(url_for("welcome")) // redirect moves the user to different pages
+        else:
+            # If login fails, return a simple text response
+            return Response("In-valid credentials. Try again", mimetype="text/plain")
+
+    # If the method is GET (just visiting the page), show the HTML form
+    return '''
+        <h2>Login Page</h2>
+        <form method="post">
+            <p><input type="text" name="username" placeholder="Username"></p>
+            <p><input type="password" name="password" placeholder="Password"></p>
+            <p><button type="submit">Login</button></p>
+        </form>
+    '''
+
+# 2. Welcome Route (Success Page)
+@app.route("/welcome")
+def welcome():
+    # Check if the "user" key exists in the session
+    if "user" in session:
+        return f"<h1>Welcome, {session['user']}!</h1><a href='/logout'>Logout</a>"
+    
+    # If no session exists, kick them back to the login page
+    return redirect(url_for("login"))
+
+# 3. Logout Route
+@app.route("/logout")
+def logout():
+    # Clear the session data
+    session.pop("user", None)
+    return redirect(url_for("login"))
+
+if __name__ == "__main__":
+    app.run(debug=True)
